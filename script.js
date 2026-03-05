@@ -4,37 +4,66 @@ const weatherResult = document.getElementById("weatherResult");
 
 searchBtn.addEventListener("click", getWeather);
 
-async function getWeather() {
+cityInput.addEventListener("keypress", function(event){
 
-  const city = cityInput.value;
+if(event.key === "Enter"){
+getWeather();
+}
 
-  // Step 1: Get latitude & longitude of city
-  const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1`;
+});
 
-  const geoResponse = await fetch(geoUrl);
-  const geoData = await geoResponse.json();
+async function getWeather(){
 
-  if (!geoData.results) {
-    weatherResult.innerHTML = "City not found";
-    return;
-  }
+const city = cityInput.value;
 
-  const lat = geoData.results[0].latitude;
-  const lon = geoData.results[0].longitude;
+if(city === ""){
+weatherResult.innerHTML = "Please enter a city";
+return;
+}
 
-  // Step 2: Get weather using coordinates
-  const weatherUrl =
-    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`;
+weatherResult.innerHTML = "Loading weather...";
 
-  const weatherResponse = await fetch(weatherUrl);
-  const weatherData = await weatherResponse.json();
+try{
 
-  const temp = weatherData.current_weather.temperature;
-  const wind = weatherData.current_weather.windspeed;
+// STEP 1: GET CITY COORDINATES
+const geoUrl =
+`https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1`;
 
-  weatherResult.innerHTML = `
-    <h2>${city}</h2>
-    <p>Temperature: ${temp}°C</p>
-    <p>Wind Speed: ${wind} km/h</p>
-  `;
+const geoResponse = await fetch(geoUrl);
+const geoData = await geoResponse.json();
+
+if(!geoData.results){
+weatherResult.innerHTML = "❌ City not found";
+return;
+}
+
+const lat = geoData.results[0].latitude;
+const lon = geoData.results[0].longitude;
+
+
+// STEP 2: GET WEATHER DATA
+const weatherUrl =
+`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`;
+
+const weatherResponse = await fetch(weatherUrl);
+const weatherData = await weatherResponse.json();
+
+const temp = weatherData.current_weather.temperature;
+const wind = weatherData.current_weather.windspeed;
+
+
+// DISPLAY RESULT
+weatherResult.innerHTML = `
+<h2>📍 ${city}</h2>
+<p>🌡 Temperature: ${temp}°C</p>
+<p>💨 Wind Speed: ${wind} km/h</p>
+`;
+
+}
+catch(error){
+
+weatherResult.innerHTML = "⚠️ Error fetching weather data";
+
+}
+
 }
